@@ -224,7 +224,9 @@ The output is a JSON object containing:
 
 
 
-## 8. Code and Model Availability
+
+
+## 8. Code, Model, and Dataset Availability
 
 <p align="center">
   <a href="https://github.com/Shajiu/SAMA">
@@ -234,13 +236,17 @@ The output is a JSON object containing:
   <a href="https://huggingface.co/shajiu/SAMA-7B">
     <strong>🤗 SAMA-7B Model Weights</strong>
   </a>
+  &nbsp;&nbsp; | &nbsp;&nbsp;
+  <a href="https://huggingface.co/datasets/shajiu/SAMA-Data">
+    <strong>🤗 SAMA-Data Repository</strong>
+  </a>
 </p>
 
 <p align="center">
-  <sub>Official training, inference, and evaluation code, together with the released model checkpoint.</sub>
+  <sub>Official training, inference, and evaluation code, released model checkpoints, and dataset documentation and resources.</sub>
 </p>
 
-Please refer to this repository for the latest release information.
+Please refer to these repositories for the latest release information.
 
 
 
