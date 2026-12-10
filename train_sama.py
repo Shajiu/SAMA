@@ -10,7 +10,6 @@ from swift import get_model_processor, get_template
 from swift.trainers import Seq2SeqTrainingArguments
 
 from sama.collator import SAMAMultiViewCollator
-from sama.attn_capture import enable_last_layer_attention
 from sama.config import build_structural_token_list, load_config
 from sama.data import SAMADataset
 from sama.modeling import (
@@ -100,27 +99,20 @@ def main():
         from sama.modeling import load_trainable_state_dict
         load_trainable_state_dict(model, cli.init_trainable_checkpoint)
 
-    # Keep memory for the attention maps of the final layer only; content of
-    # `attentions[-1]` is unchanged, so the structural loss is bit-identical.
-    silenced = enable_last_layer_attention(model)
-    print(f"[SAMA] attention capture: last layer only ({silenced} layers silenced)")
-
+    from sama.attn_capture import enable_last_layer_attention
+    captured_layers = enable_last_layer_attention(model)
+    print(f"[SAMA] attention capture: last layer only ({captured_layers} layers)", flush=True)
     template = get_template(
         processor,
         max_pixels=int(cfg["model"]["max_pixels"]),
         max_length=int(cfg["model"].get("max_length", 4096)),
         template_type="qwen2_5_vl",
-        # "raise" (the ms-swift default) aborts training on an over-long sample;
-        # "right" truncates the tail, keeping the 3 structural tokens and <image>.
         truncation_strategy="right",
     )
     template.set_mode("train")
+    print(f"[SAMA] effective max_length={template.max_length} max_pixels={template.max_pixels}", flush=True)
     # Qwen2.5-VL Template uses the model to calculate MRoPE position IDs in its collator.
     template.model = model
-
-    # Self-check: prove the yaml values actually reached the template.
-    print(f"[SAMA] effective max_length={template.max_length} "
-          f"max_pixels={template.max_pixels}")
 
     dataset = SAMADataset(cli.train_jsonl, cfg)
     collator = SAMAMultiViewCollator(template, cfg)
