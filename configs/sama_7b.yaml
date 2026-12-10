@@ -1,37 +1,30 @@
-# SAMA (script-adaptive multimodal alignment) reference configuration for Qwen2.5-VL-7B.
-# Every key here is read by train_sama.py / sama/*.py; nothing is overridden by the CLI.
-# Values below are the ones used for the released v3 run (4xH100, 3 epochs, 6,375 steps).
-
 model:
-  # Change this to the local directory that holds the Qwen2.5-VL-7B-Instruct weights.
-  # A hub id would make ms-swift try to download, which fails on offline clusters.
-  model_name_or_path: /mnt/data/FlagOS/models/Qwen2.5-VL-7B-Instruct
-  max_pixels: 262144        # paper value (approx. 512x512); image tokens ~= pixels / 784
-  max_length: 4096          # hard cap of the whole template sequence (incl. image tokens)
+  model_name_or_path: /mnt/data/FlagOS/models/Qwen2.5-VL-7B-Instruct   # local copy; a hub id would trigger a download
+  max_pixels: 262144          # 论文设置；注意力只保留最后一层后显存已够
+  max_length: 4608
   torch_dtype: bfloat16
-  attn_implementation: eager   # REQUIRED: output_attentions is unavailable under flash-attn
-  gradient_checkpointing: true # three views stay alive for one backward; recompute to fit
+  attn_implementation: eager   # Required for output_attentions in the reference implementation.
+  gradient_checkpointing: true  # three views are kept alive for one backward; recompute to save memory
 
 lora:
-  rank: 64
-  alpha: 128
-  dropout: 0.05             # engineering addition (not in the paper); suppresses long-answer loops
-  target_modules: [q_proj, k_proj, v_proj]   # o_proj is intentionally NOT adapted (paper setting)
-  adapter_groups: [rtl, vertical, mixed]     # "base" is not a trainable branch
+  rank: 1024
+  alpha: 2048
+  dropout: 0.05              # 抑制长答案复读
+  target_modules: [q_proj, k_proj, v_proj]
+  adapter_groups: [rtl, vertical, mixed]
 
-# Which Script-LoRA branch a script routes to.  Used at training time by the data
-# validator and at inference time by infer_sama.py.
-# Tibetan -> mixed is PROVISIONAL (the paper does not pin it down for LTR Tibetan).
+# The paper defines three adapter branches (RTL / top-to-bottom / mixed layouts),
+# but does not give an unambiguous per-language mapping for every LTR Tibetan sample.
+# Tibetan -> mixed is therefore a PROVISIONAL fallback and must be checked against
+# the actual grouping used to produce the paper's results.
 script_to_adapter:
   arabic: rtl
   mongolian: vertical
-  tibetan: mixed
+  tibetan: mixed   # PROVISIONAL: confirm before the full run.
   latin: base
   han: base
   other: base
 
-# Vocabulary of the 16 structural special tokens (4 x 7 x 5 combinations are declared,
-# only those present in the data are registered).
 structural_vocab:
   direction: [ltr, rtl, vertical, mixed]
   script: [tibetan, arabic, mongolian, latin, han, other, mixed]
@@ -39,27 +32,27 @@ structural_vocab:
 
 training:
   num_train_epochs: 3
-  per_device_train_batch_size: 1     # SAMA losses are defined per sample; do not raise
-  gradient_accumulation_steps: 4     # effective batch = num_gpus * 1 * 4
-  learning_rate: 1.0e-4
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 5.0e-5
   weight_decay: 0.1
   warmup_ratio: 0.03
   lr_scheduler_type: cosine
-  max_grad_norm: 5.0                 # observed grad_norm p50 = 6.8, p90 = 10.8
+  max_grad_norm: 5.0
   logging_steps: 5
   save_steps: 500
   save_total_limit: 2
-  dataloader_num_workers: 2
+  dataloader_num_workers: 0
   seed: 42
   bf16: true
-  ddp_find_unused_parameters: true   # required: only one LoRA branch is active per batch
+  ddp_find_unused_parameters: true
   output_dir: output/sama_7b
 
 loss:
-  lambda_task: 1.0        # supervised fine-tuning on the clean view
-  lambda_struct: 0.5      # JS divergence between clean and augmented attention maps
-  lambda_safe: 1.0        # refusal cross-entropy for unsafe rows
-  lambda_robust: 0.5      # symmetric KL between clean and OCR-noised logits
+  lambda_task: 1.0
+  lambda_struct: 0.5
+  lambda_safe: 1.0
+  lambda_robust: 0.5
   noise_probability: 0.15
 
 augmentation:

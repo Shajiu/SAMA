@@ -1,0 +1,69 @@
+model:
+  model_name_or_path: /mnt/data/FlagOS/models/Qwen2.5-VL-7B-Instruct   # local copy; a hub id would trigger a download
+  max_pixels: 262144          # 论文设置；注意力只保留最后一层后显存已够
+  max_length: 4608
+  torch_dtype: bfloat16
+  attn_implementation: eager   # Required for output_attentions in the reference implementation.
+  gradient_checkpointing: true  # three views are kept alive for one backward; recompute to save memory
+
+lora:
+  rank: 1024
+  alpha: 2048
+  dropout: 0.05              # 抑制长答案复读
+  target_modules: [q_proj, k_proj, v_proj]
+  adapter_groups: [rtl, vertical, mixed, safe]
+
+# The paper defines three adapter branches (RTL / top-to-bottom / mixed layouts),
+# but does not give an unambiguous per-language mapping for every LTR Tibetan sample.
+# Tibetan -> mixed is therefore a PROVISIONAL fallback and must be checked against
+# the actual grouping used to produce the paper's results.
+script_to_adapter:
+  arabic: rtl
+  mongolian: vertical
+  tibetan: mixed   # PROVISIONAL: confirm before the full run.
+  latin: safe
+  han: base
+  other: base
+
+structural_vocab:
+  direction: [ltr, rtl, vertical, mixed]
+  script: [tibetan, arabic, mongolian, latin, han, other, mixed]
+  order: [ltr, rtl, top_to_bottom, columns, mixed]
+
+training:
+  num_train_epochs: 2
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 3.0e-5
+  weight_decay: 0.1
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+  max_grad_norm: 5.0
+  logging_steps: 5
+  save_steps: 500
+  save_total_limit: 2
+  dataloader_num_workers: 0
+  seed: 42
+  bf16: true
+  ddp_find_unused_parameters: true
+  output_dir: output/sama_7b
+
+loss:
+  lambda_task: 1.0
+  lambda_struct: 0.5
+  lambda_safe: 1.0
+  lambda_robust: 0.5
+  noise_probability: 0.15
+
+augmentation:
+  brightness_min: 0.90
+  brightness_max: 1.10
+  contrast_min: 0.90
+  contrast_max: 1.10
+  saturation_min: 0.95
+  saturation_max: 1.05
+
+inference:
+  max_new_tokens: 512
+  do_sample: false
+  temperature: 0.0
