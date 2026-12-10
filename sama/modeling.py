@@ -213,6 +213,12 @@ def load_trainable_state_dict(model, checkpoint_path: str | Path) -> None:
     loaded = set(state)
     required = {n for n, p in model.named_parameters() if p.requires_grad}
     absent = sorted(required - loaded)
+    # A newly added adapter branch starts from its own initialisation (lora_B = 0),
+    # so its tensors are legitimately absent from an older checkpoint.
+    fresh_branches = [k for k in absent if ".lora_A." in k or ".lora_B." in k]
+    absent = [k for k in absent if k not in set(fresh_branches)]
+    if fresh_branches:
+        print(f"[SAMA] initialising {len(fresh_branches)} tensors for new adapter branches", flush=True)
     if absent:
         raise RuntimeError(f"Checkpoint misses trainable parameters: {absent[:20]}")
 
