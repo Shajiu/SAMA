@@ -140,10 +140,6 @@ class SAMAInference:
             "images": [image_path],
         })
         batch = self.template.data_collator([encoded])
-        # The ms-swift template pre-computes MRoPE `position_ids` for the prompt.
-        # `generate` only appends to `input_ids` and never extends that tensor, so
-        # the first decoded token would get a missing rope position (shapes 115 vs
-        # 114) -- drop it and let the model rebuild positions itself.
         batch = {k: v for k, v in batch.items() if k not in {"labels", "length", "lengths", "loss_scale", "position_ids"}}
         device = next(self.model.parameters()).device
         batch = {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
