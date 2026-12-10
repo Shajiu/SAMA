@@ -1,5 +1,5 @@
 model:
-  model_name_or_path: /mnt/data/FlagOS/models/Qwen2.5-VL-7B-Instruct   # local copy; a hub id would trigger a download
+  model_name_or_path: models/Qwen2.5-VL-7B-Instruct   # local copy; a hub id would trigger a download
   max_pixels: 262144          # 论文设置；注意力只保留最后一层后显存已够
   max_length: 4096
   torch_dtype: bfloat16
