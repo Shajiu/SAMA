@@ -205,7 +205,13 @@ CKPT=output/sama_7b_full python -u tools/eval_baseline.py \
 Example:
 
 ```bash
-HINT=ug bash scripts/infer.sh data/sama/images/uyghur/0001.png "Please read the text in the image and answer the question."
+PYTHONPATH=. python infer_sama.py \
+  --config configs/sama_7b.yaml \
+  --checkpoint output/sama_7b \
+  --image /data/test.jpg \
+  --language_hint ug \
+  --ocr_text "ئۇيغۇرچە OCR نەتىجىسى" \
+  --instruction "请用维吾尔语回答图像中的问题。"
 ```
 
 The output is a JSON object containing:
