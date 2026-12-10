@@ -118,18 +118,22 @@ Example:
 
 ```json
 {
-  "image": "data/sama/images/xxx.png",
-  "instruction": "Please read the text in the image and answer the following question.",
-  "question": "What does the image say?",
-  "answer": "...",
+  "id": "ug_vqa_000001",
+  "image": "/data/images/000001.jpg",
   "language": "ug",
-  "adapter_group": "rtl",
+  "task_type": "vqa",
+  "instruction": "请阅读图像中的文字并回答问题。",
+  "question": "图中标牌表达了什么？",
+  "ocr_text": "...",
+  "answer": "目标语言答案",
   "is_low_resource": true,
   "is_unsafe": false,
+  "safety_response": null,
   "writing_direction": "rtl",
   "script_type": "arabic",
   "reading_flow": "rtl",
-  "ocr_text": "..."
+  "adapter_group": "rtl",
+  "source_type": "real"
 }
 ```
 
