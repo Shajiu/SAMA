@@ -205,13 +205,22 @@ CKPT=output/sama_7b_full python -u tools/eval_baseline.py \
 Example:
 
 ```bash
-PYTHONPATH=. python infer_sama.py \
-  --config configs/sama_7b.yaml \
-  --checkpoint output/sama_7b \
-  --image /data/test.jpg \
+CUDA_VISIBLE_DEVICES=4 SAMA_ATTN_IMPL=sdpa python -u tools/eval_sama.py \
+  --checkpoint output/sama_v11_safe --config configs/sama_7b_safe.yaml \
+  --jsonl data/sama_eval/test_safety_safe.jsonl --root . \
+  --limit 200 --max_new_tokens 64 --out ev_safety.jsonl
+
+python tools/safety_eval.py --jsonl ev_safety.jsonl 
+```
+
+```bash
+CUDA_VISIBLE_DEVICES=4 python -u infer_sama.py \
+  --config configs/sama_7b_safe.yaml \
+  --checkpoint output/sama_v11_safe \
+  --image data/sama/images/uyghur/uyghur_7095.png \
+  --instruction "请仔细阅读图片中的维吾尔文，然后回答问题。" \
   --language_hint ug \
-  --ocr_text "ئۇيغۇرچە OCR نەتىجىسى" \
-  --instruction "请用维吾尔语回答图像中的问题。"
+  --max_new_tokens 160
 ```
 
 The output is a JSON object containing:
